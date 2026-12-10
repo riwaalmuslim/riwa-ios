@@ -7,10 +7,18 @@ on:
 
 jobs:
   build-ipa:
-    runs-on: macos-15-intel
+    runs-on: macos-latest
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
+
+      - name: Unzip Project Archive
+        run: |
+          ZIP_FILE=$(ls -1 *.zip | head -n 1)
+          if [ -z "$ZIP_FILE" ]; then echo "No ZIP file found in root"; exit 1; fi
+          echo "Unzipping: $ZIP_FILE"
+          unzip -o "$ZIP_FILE" -x ".github/*"
+          ls -la
 
       - name: Install XcodeGen
         run: brew install xcodegen
