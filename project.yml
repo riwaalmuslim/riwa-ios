@@ -1,0 +1,56 @@
+name: RiwaAlMuslim
+options:
+  bundleIdPrefix: com.riwa.muslim
+  deploymentTarget:
+    iOS: "15.0"
+  xcodeVersion: "16.0"
+  createIntermediateGroups: true
+
+settings:
+  base:
+    SWIFT_VERSION: "5.0"
+    MARKETING_VERSION: "1.0.0"
+    CURRENT_PROJECT_VERSION: "1"
+    TARGETED_DEVICE_FAMILY: "1,2"
+    ENABLE_BITCODE: NO
+
+targets:
+  RiwaAlMuslim:
+    type: application
+    platform: iOS
+    deploymentTarget: "15.0"
+    sources:
+      - path: RiwaAlMuslim
+      - path: Shared
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.riwa.muslim
+        PRODUCT_NAME: RiwaAlMuslim
+        INFOPLIST_FILE: RiwaAlMuslim/Info.plist
+        CODE_SIGN_ENTITLEMENTS: RiwaAlMuslim/RiwaAlMuslim.entitlements
+        GENERATE_INFOPLIST_FILE: NO
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        LD_RUNPATH_SEARCH_PATHS: "$(inherited) @executable_path/Frameworks"
+    dependencies:
+      - target: RiwaWidgetsExtension
+        embed: true
+
+  RiwaWidgetsExtension:
+    type: app-extension
+    platform: iOS
+    deploymentTarget: "15.0"
+    sources:
+      - path: RiwaWidgetsExtension
+      - path: Shared
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.riwa.muslim.widgets
+        PRODUCT_NAME: RiwaWidgetsExtension
+        INFOPLIST_FILE: RiwaWidgetsExtension/Info.plist
+        CODE_SIGN_ENTITLEMENTS: RiwaWidgetsExtension/RiwaWidgetsExtension.entitlements
+        GENERATE_INFOPLIST_FILE: NO
+        SKIP_INSTALL: YES
+        LD_RUNPATH_SEARCH_PATHS: "$(inherited) @executable_path/Frameworks @executable_path/../../Frameworks"
+    dependencies:
+      - sdk: WidgetKit.framework
+      - sdk: SwiftUI.framework
