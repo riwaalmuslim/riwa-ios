@@ -1,4 +1,4 @@
-name: Build Riwa Al-Muslim iOS IPA (iOS 15+ / App Store Ready)
+name: Build Riwa Al-Muslim iOS IPA (V8 - Athkar Widgets + Adhan + Fonts)
 
 on:
   workflow_dispatch:
@@ -18,7 +18,56 @@ jobs:
           if [ -z "$ZIP_FILE" ]; then echo "No ZIP file found in root"; exit 1; fi
           echo "Unzipping: $ZIP_FILE"
           unzip -o "$ZIP_FILE" -x ".github/*"
-          ls -la
+
+      - name: Bundle Adhan Audio Files (MP3 + 29s CAF for iOS Notifications)
+        run: |
+          mkdir -p RiwaAlMuslim/Sounds
+          if [ -d "adhans" ]; then
+            cp -f adhans/*.mp3 RiwaAlMuslim/Sounds/ 2>/dev/null || true
+            cp -f adhans/*.caf RiwaAlMuslim/Sounds/ 2>/dev/null || true
+            cp -f adhans/*.wav RiwaAlMuslim/Sounds/ 2>/dev/null || true
+          fi
+          for name in free1 free2 free3 free4 free5 vip1 vip2 vip3 vip4 vip5; do
+            if [ ! -f "RiwaAlMuslim/Sounds/${name}.mp3" ]; then
+              curl -fsSL "https://riwa-almuslim.vercel.app/adhans/${name}.mp3" -o "/tmp/${name}.mp3" 2>/dev/null || true
+              if [ -s "/tmp/${name}.mp3" ]; then
+                if ! head -c 100 "/tmp/${name}.mp3" | grep -iqE "<!doctype|<html"; then
+                  cp -f "/tmp/${name}.mp3" "RiwaAlMuslim/Sounds/${name}.mp3"
+                fi
+              fi
+            fi
+          done
+          for f in RiwaAlMuslim/Sounds/*.mp3; do
+            [ -e "$f" ] || continue
+            base=$(basename "$f" .mp3)
+            if command -v ffmpeg >/dev/null 2>&1; then
+              ffmpeg -y -i "$f" -t 29 -acodec pcm_s16le -ar 22050 -ac 1 "RiwaAlMuslim/Sounds/${base}_notif.caf" >/dev/null 2>&1 || true
+            else
+              afconvert -f caff -d LEI16@22050 -c 1 "$f" "RiwaAlMuslim/Sounds/${base}_notif.caf" 2>/dev/null || true
+            fi
+          done
+          ls -lh RiwaAlMuslim/Sounds/ || true
+
+      - name: Download & Bundle 8 Arabic Fonts for iOS Widgets
+        run: |
+          mkdir -p Shared/Fonts
+          fetch_font() {
+            local out="Shared/Fonts/$1"
+            local url="$2"
+            local ttf=$(curl -fsSL "$url" | grep -oE 'https://fonts\.gstatic\.com/[^)"'\'' ]+\.ttf' | head -n 1)
+            if [ -n "$ttf" ]; then curl -fsSL "$ttf" -o "$out" || true; fi
+          }
+          fetch_font "readex_pro_bold.ttf"    "https://fonts.googleapis.com/css2?family=Readex+Pro:wght@700"
+          fetch_font "readex_pro_regular.ttf" "https://fonts.googleapis.com/css2?family=Readex+Pro:wght@400"
+          fetch_font "ibm_bold.ttf"           "https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@700"
+          fetch_font "ibm_regular.ttf"        "https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400"
+          fetch_font "tajawal_bold.ttf"       "https://fonts.googleapis.com/css2?family=Tajawal:wght@700"
+          fetch_font "cairo_bold.ttf"         "https://fonts.googleapis.com/css2?family=Cairo:wght@700"
+          fetch_font "amiri_bold.ttf"         "https://fonts.googleapis.com/css2?family=Amiri:wght@700"
+          fetch_font "noto_naskh_bold.ttf"    "https://fonts.googleapis.com/css2?family=Noto+Naskh+Arabic:wght@700"
+          fetch_font "aref_ruqaa_bold.ttf"    "https://fonts.googleapis.com/css2?family=Aref+Ruqaa:wght@700"
+          fetch_font "reem_kufi_bold.ttf"     "https://fonts.googleapis.com/css2?family=Reem+Kufi:wght@700"
+          ls -lh Shared/Fonts/ || true
 
       - name: Install XcodeGen
         run: brew install xcodegen
@@ -40,7 +89,7 @@ jobs:
             DEVELOPMENT_TEAM="" \
             clean build
 
-      - name: Package IPA for Signing on iPhone 7 Plus
+      - name: Package IPA for Signing on iPhone
         run: |
           mkdir -p Payload
           cp -R build/Build/Products/Release-iphoneos/RiwaAlMuslim.app Payload/
