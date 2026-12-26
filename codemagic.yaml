@@ -1,6 +1,6 @@
 workflows:
   ios-unsigned-ipa:
-    name: Riwa Al-Muslim iOS IPA (V8)
+    name: Riwa Al-Muslim iOS IPA (V9 - TrollStore Ready)
     max_build_duration: 30
     instance_type: mac_mini_m2
     environment:
@@ -70,7 +70,7 @@ workflows:
           fi
           xcodegen generate
 
-      - name: Build Unsigned Release App + WidgetKit Extension
+      - name: Build Release App + WidgetKit Extension
         script: |
           xcodebuild \
             -project RiwaAlMuslim.xcodeproj \
@@ -84,12 +84,25 @@ workflows:
             DEVELOPMENT_TEAM="" \
             clean build
 
-      - name: Package Unsigned IPA
+      - name: Embed App Group Entitlements for TrollStore
+        script: |
+          APP_PATH="build/Build/Products/Release-iphoneos/RiwaAlMuslim.app"
+          EXT_PATH="$APP_PATH/PlugIns/RiwaWidgetsExtension.appex"
+
+          # توقيع الويدجيت أولاً ثم التطبيق الرئيسي بصلاحيات App Group لكي يقرأها TrollStore ويحفظها
+          codesign --force --sign - --entitlements RiwaWidgetsExtension/RiwaWidgetsExtension.entitlements --timestamp=none "$EXT_PATH"
+          codesign --force --sign - --entitlements RiwaAlMuslim/RiwaAlMuslim.entitlements --timestamp=none "$APP_PATH"
+
+          echo "=== Verifying Embedded Entitlements ==="
+          codesign -d --entitlements - "$APP_PATH" 2>&1 | grep -A 3 "application-groups" || true
+          codesign -d --entitlements - "$EXT_PATH" 2>&1 | grep -A 3 "application-groups" || true
+
+      - name: Package TrollStore IPA
         script: |
           mkdir -p Payload
           cp -R build/Build/Products/Release-iphoneos/RiwaAlMuslim.app Payload/
-          zip -r -y RiwaAlMuslim-iOS15-Unsigned.ipa Payload
-          ls -lh RiwaAlMuslim-iOS15-Unsigned.ipa
+          zip -r -y RiwaAlMuslim-iOS15-TrollStore.ipa Payload
+          ls -lh RiwaAlMuslim-iOS15-TrollStore.ipa
 
     artifacts:
-      - RiwaAlMuslim-iOS15-Unsigned.ipa
+      - RiwaAlMuslim-iOS15-TrollStore.ipa
